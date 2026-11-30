@@ -2,26 +2,25 @@ package com.evolutiongaming.scaffeine
 
 import com.github.benmanes.caffeine.cache.RemovalCause
 import com.github.benmanes.caffeine.cache.stats.CacheStats
-import io.prometheus.client._
+import io.prometheus.metrics.core.metrics.{Counter, GaugeWithCallback, Summary}
+import io.prometheus.metrics.model.registry.{Collector, PrometheusRegistry}
+import io.prometheus.metrics.model.snapshots.{Unit => PrometheusUnit}
 
-class MetricsStatsCounter(registry: CollectorRegistry, prefix: String) extends MeteredStatsCounter {
+/**
+ * [[MeteredStatsCounter]] backed by the Prometheus client 1.x, which adds the `_total` suffix to
+ * counter names on its own.
+ */
+class MetricsStatsCounter(registry: PrometheusRegistry, prefix: String) extends MeteredStatsCounter {
 
-  private def register(collector: Collector): Unit = {
-    try {
-      registry.register(collector)
-    } catch {
-      case _: IllegalArgumentException => // unfortunately there is no way to check if a collector already registered
-    }
-  }
-
-  private def createCounter(name: String, help: String) = {
-    val collector = Counter.build()
-      .name(s"${ prefix }_$name")
-      .help(help)
-      .create()
-    register(collector)
+  // when a cache with the same name already registered its metrics, keep them
+  private def register[A <: Collector](collector: A): A = {
+    try registry.register(collector)
+    catch { case _: IllegalArgumentException => () }
     collector
   }
+
+  private def createCounter(name: String, help: String) =
+    register(Counter.builder().name(s"${ prefix }_$name").help(help).build())
 
   private val misses = createCounter("misses", "Misses")
 
@@ -31,37 +30,42 @@ class MetricsStatsCounter(registry: CollectorRegistry, prefix: String) extends M
 
   private val blockingCounter = createCounter("blocking_calls", "Blocking calls")
 
-  private val result = {
-    val collector = Counter.build()
+  private val result = register(
+    Counter
+      .builder()
       .name(s"${ prefix }_load_result")
       .help("Load result: success or failure")
       .labelNames("result")
-      .create()
-    register(collector)
-    collector
-  }
+      .build(),
+  )
 
-  private val loadTime = {
-    val collector = Summary.build()
+  private lazy val loadSuccess = result.labelValues("success")
+
+  private lazy val loadFailure = result.labelValues("failure")
+
+  private val loadTime = register(
+    Summary
+      .builder()
       .name(s"${ prefix }_load_time")
-      .help(s"Load time in seconds")
+      .help("Load time in seconds")
       .quantile(0.9, 0.01)
       .quantile(0.99, 0.001)
-      .create()
-    register(collector)
-    collector
-  }
+      .build(),
+  )
 
-  private val gauge = {
-    val collector = Gauge.build()
+  // the gauge callback is fixed at build time, but the cache, and so its size, only exists after registerEstimatedSize
+  @volatile private var estimatedSize: () => Long = () => 0L
+
+  register(
+    GaugeWithCallback
+      .builder()
       .name(s"${ prefix }_estimated_size")
-      .help(s"Estimated size")
-      .create()
-    register(collector)
-    collector
-  }
+      .help("Estimated size")
+      .callback(callback => callback.call(estimatedSize().toDouble))
+      .build(),
+  )
 
-  override def snapshot = CacheStats.of(
+  override def snapshot: CacheStats = CacheStats.of(
     hits.get.toLong,
     misses.get.toLong,
     0,
@@ -71,30 +75,23 @@ class MetricsStatsCounter(registry: CollectorRegistry, prefix: String) extends M
     0,
   )
 
-  override def recordMisses(i: Int): Unit = misses.inc(i.toDouble)
+  override def recordMisses(count: Int): Unit = misses.inc(count.toDouble)
 
-  override def recordHits(i: Int): Unit = hits.inc(i.toDouble)
+  override def recordHits(count: Int): Unit = hits.inc(count.toDouble)
 
-  override def recordEviction(i: Int, cause: RemovalCause): Unit = eviction.inc(i.toDouble)
+  override def recordEviction(weight: Int, cause: RemovalCause): Unit = eviction.inc(weight.toDouble)
 
   override def recordLoadFailure(nanos: Long): Unit = {
-    result.labels("failure").inc()
-    loadTime.observe(nanos.toDouble / 1000000000)
+    loadFailure.inc()
+    loadTime.observe(PrometheusUnit.nanosToSeconds(nanos))
   }
 
   override def recordLoadSuccess(nanos: Long): Unit = {
-    result.labels("success").inc()
-    loadTime.observe(nanos.toDouble / 1000000000)
+    loadSuccess.inc()
+    loadTime.observe(PrometheusUnit.nanosToSeconds(nanos))
   }
 
-  def recordBlockingCall(): Unit = {
-    blockingCounter.inc()
-  }
+  def recordBlockingCall(): Unit = blockingCounter.inc()
 
-  def registerEstimatedSize(f: => Long): Unit = {
-    val child = new Gauge.Child() {
-      override def get(): Double = f.toDouble
-    }
-    gauge.setChild(child)
-  }
+  def registerEstimatedSize(f: => Long): Unit = estimatedSize = () => f
 }
