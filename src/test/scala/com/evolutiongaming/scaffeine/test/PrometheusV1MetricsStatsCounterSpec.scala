@@ -17,7 +17,7 @@ class PrometheusV1MetricsStatsCounterSpec extends AnyFlatSpec with Matchers {
 
   private val prefix = "cache_test"
 
-  "PrometheusV1MetricsStatsCounter" should "register the same metrics as MetricsStatsCounter" in {
+  "PrometheusV1MetricsStatsCounter" should "register its metrics" in {
     val registry = new PrometheusRegistry()
     new PrometheusV1MetricsStatsCounter(registry, prefix)
 
@@ -83,6 +83,17 @@ class PrometheusV1MetricsStatsCounterSpec extends AnyFlatSpec with Matchers {
     new PrometheusV1MetricsStatsCounter(registry, prefix)
 
     noException should be thrownBy new PrometheusV1MetricsStatsCounter(registry, prefix)
+  }
+
+  it should "record the statistics of a cache created with asyncCache" in {
+    val registry = new PrometheusRegistry()
+    val cache = Scaffeine().asyncCache[Int, String](prefix, registry) { key =>
+      Future.successful(Some(key.toString))
+    }
+
+    cache.getBlocking(1) shouldBe Some("1")
+
+    counterValue(registry, "cache_test_misses") shouldBe Some(1.0)
   }
 
   private def meteredCache(registry: PrometheusRegistry): ScalaAsyncLoadingCache[Int, String] =

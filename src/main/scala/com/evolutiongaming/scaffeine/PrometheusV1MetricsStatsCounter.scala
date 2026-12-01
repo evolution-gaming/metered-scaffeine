@@ -7,17 +7,12 @@ import io.prometheus.metrics.model.registry.{Collector, PrometheusRegistry}
 import io.prometheus.metrics.model.snapshots.{Unit => PrometheusUnit}
 
 /**
- * [[MeteredStatsCounter]] backed by the Prometheus client 1.x, exposing the same metrics as
- * [[MetricsStatsCounter]] does with the 0.x simpleclient. The 1.x client adds the `_total` suffix
- * to counter names on its own, and its summaries compute quantiles over a 5 minute window instead
- * of 10.
- *
- * It is kept apart from [[MetricsStatsCounter]] because `prometheus-metrics-core` is an optional
- * dependency: only consumers who add it themselves may load classes that reference it.
+ * [[MeteredStatsCounter]] backed by the Prometheus client 1.x, which adds the `_total` suffix to
+ * counter names on its own.
  */
 class PrometheusV1MetricsStatsCounter(registry: PrometheusRegistry, prefix: String) extends MeteredStatsCounter {
 
-  // like MetricsStatsCounter: when a cache with the same name already registered its metrics, keep them
+  // when a cache with the same name already registered its metrics, keep them
   private def register[A <: Collector](collector: A): A = {
     try registry.register(collector)
     catch { case _: IllegalArgumentException => () }
