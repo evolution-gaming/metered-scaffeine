@@ -26,15 +26,15 @@ publishTo := Some(Resolver.evolutionReleases)
 libraryDependencies ++= Seq(
   "com.github.blemale" %% "scaffeine" % "5.3.0",
   "com.evolutiongaming" %% "executor-tools" % "1.0.5",
-  "io.prometheus" % "prometheus-metrics-core" % "1.10.0",
+  "io.prometheus" % "simpleclient_common" % "0.6.0", // scala-steward:off
+  // optional so that consumers still on the 0.x simpleclient do not get the 1.x client on their classpath
+  "io.prometheus" % "prometheus-metrics-core" % "1.10.0" % Optional,
   "org.scalatest" %% "scalatest" % "3.2.20" % Test,
 )
 
 licenses := Seq(("MIT", uri("https://opensource.org/licenses/MIT")))
 
-// 5.0.0 replaces the Prometheus simpleclient 0.x with the client 1.x, which breaks consumers.
-// Set back to Compatibility.BinaryCompatible after the release.
-versionPolicyIntention := Compatibility.None
+versionPolicyIntention := Compatibility.BinaryCompatible
 
 addCommandAlias("check", "all scalafmtCheckRepo versionPolicyCheck Compile/doc")
 addCommandAlias("fmt", "scalafmtRepo")

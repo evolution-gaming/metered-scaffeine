@@ -8,29 +8,21 @@ Scaffeine cache integrated with Prometheus metrics and support for scala Executi
 ```scala
 addSbtPlugin("com.evolution" % "sbt-artifactory-plugin" % "0.0.2")
 
-libraryDependencies += "com.evolutiongaming" %% "metered-scaffeine" % "5.0.0"
+libraryDependencies += "com.evolutiongaming" %% "metered-scaffeine" % "4.0.1"
 ```
 
 ## Metrics
 
-Caches record their statistics with the Prometheus client 1.x:
+Caches record their statistics with a `MeteredStatsCounter`. Pick the one for the Prometheus client you use:
 
 ```scala
-Scaffeine().asyncCache[K, V]("cache_name", prometheusRegistry)(loader)
+// Prometheus simpleclient 0.x: deprecated since 4.2.0, removed in 5.0.0
+Scaffeine().asyncCache[K, V]("cache_name", collectorRegistry)(loader)
+
+// Prometheus client 1.x: add "io.prometheus" % "prometheus-metrics-core" to your dependencies first
+Scaffeine().meteredAsyncCache[K, V](new PrometheusV1MetricsStatsCounter(prometheusRegistry, "cache_name"))(loader)
 ```
 
-The metrics are `<name>_hits_total`, `_misses_total`, `_evictions_total`, `_blocking_calls_total`,
-`_load_result_total`, `_load_time` and `_estimated_size`.
-
-To record them elsewhere implement `MeteredStatsCounter` and pass it to `Scaffeine().meteredAsyncCache`.
-
-## Migrating from 4.x
-
-5.0.0 drops the Prometheus simpleclient 0.x:
-
-- `asyncCache` and `MetricsStatsCounter` take a `PrometheusRegistry` of the client 1.x instead of a
-  `CollectorRegistry`, and `simpleclient_common` is no longer a dependency.
-- The counters get the `_total` suffix, which the 1.x client adds on its own: `<name>_hits` becomes
-  `<name>_hits_total`.
-- The `_load_time` quantiles are computed over the last 5 minutes instead of 10.
-- `PrometheusV1MetricsStatsCounter` of 4.1.0 is now a deprecated alias of `MetricsStatsCounter`.
+Both expose the same metrics: `<name>_hits`, `_misses`, `_evictions`, `_blocking_calls`, `_load_result`,
+`_load_time` and `_estimated_size`. The 1.x client adds the `_total` suffix to the counters, and computes the
+`_load_time` quantiles over the last 5 minutes instead of 10 as in the 0.x client.
