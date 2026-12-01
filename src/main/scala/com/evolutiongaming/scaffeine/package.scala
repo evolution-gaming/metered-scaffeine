@@ -1,7 +1,7 @@
 package com.evolutiongaming
 
 import com.github.blemale.scaffeine.Scaffeine
-import io.prometheus.client.CollectorRegistry
+import io.prometheus.metrics.model.registry.PrometheusRegistry
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -20,7 +20,7 @@ package object scaffeine {
 
     def asyncCache[K, V](
       loader: K => Future[Option[V]],
-      stats: (String, CollectorRegistry),
+      stats: (String, PrometheusRegistry),
     )(implicit
       ec: ExecutionContext,
     ): ScalaAsyncLoadingCache[K, V] = {
@@ -31,18 +31,18 @@ package object scaffeine {
 
     def asyncCache[K, V](
       name: String,
-      registry: CollectorRegistry,
+      registry: PrometheusRegistry,
     )(
       loader: K => Future[Option[V]],
     )(implicit
       ec: ExecutionContext,
     ): ScalaAsyncLoadingCache[K, V] = {
 
-      meteredAsyncCache(new MetricsStatsCounter(registry, name))(loader)(using ec)
+      meteredAsyncCache(new PrometheusV1MetricsStatsCounter(registry, name))(loader)(using ec)
     }
 
     /**
-     * Async cache that records its statistics with the given counter, e.g. a
+     * Async cache that records its statistics with the given counter instead of a
      * [[PrometheusV1MetricsStatsCounter]].
      *
      * Not an `asyncCache` overload: one taking a single non-function argument would leave the
