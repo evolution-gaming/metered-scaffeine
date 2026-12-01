@@ -4,6 +4,10 @@ import com.github.benmanes.caffeine.cache.RemovalCause
 import com.github.benmanes.caffeine.cache.stats.CacheStats
 import io.prometheus.client._
 
+@deprecated(
+  "Use PrometheusV1MetricsStatsCounter: the Prometheus simpleclient 0.x support is removed in 5.0.0",
+  "4.2.0",
+)
 class MetricsStatsCounter(registry: CollectorRegistry, prefix: String) extends MeteredStatsCounter {
 
   private def register(collector: Collector): Unit = {
