@@ -7,8 +7,10 @@ import io.prometheus.client.CollectorRegistry
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
+import scala.annotation.nowarn
 import scala.concurrent.{ExecutionContext, Future}
 
+@nowarn("cat=deprecation")
 class MetricsStatsCounterSpec extends AnyFlatSpec with Matchers {
 
   private implicit val ec: ExecutionContext = CurrentThreadExecutionContext

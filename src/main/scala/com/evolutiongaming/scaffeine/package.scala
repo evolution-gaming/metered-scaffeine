@@ -18,6 +18,10 @@ package object scaffeine {
       ScalaAsyncLoadingCache(scaffeine, loader, None)
     }
 
+    @deprecated(
+      "Use meteredAsyncCache with a PrometheusV1MetricsStatsCounter: the Prometheus simpleclient 0.x support is removed in 5.0.0",
+      "4.2.0",
+    )
     def asyncCache[K, V](
       loader: K => Future[Option[V]],
       stats: (String, CollectorRegistry),
@@ -29,6 +33,10 @@ package object scaffeine {
       asyncCache(name, registry)(loader)(using ec)
     }
 
+    @deprecated(
+      "Use meteredAsyncCache with a PrometheusV1MetricsStatsCounter: the Prometheus simpleclient 0.x support is removed in 5.0.0",
+      "4.2.0",
+    )
     def asyncCache[K, V](
       name: String,
       registry: CollectorRegistry,
