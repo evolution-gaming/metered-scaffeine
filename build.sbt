@@ -32,9 +32,7 @@ libraryDependencies ++= Seq(
 
 licenses := Seq(("MIT", uri("https://opensource.org/licenses/MIT")))
 
-// 5.0.0 removes the Prometheus simpleclient 0.x API, which breaks consumers still using it.
-// Set back to Compatibility.BinaryCompatible after the release.
-versionPolicyIntention := Compatibility.None
+versionPolicyIntention := Compatibility.BinaryCompatible
 
 addCommandAlias("check", "all scalafmtCheckRepo versionPolicyCheck Compile/doc")
 addCommandAlias("fmt", "scalafmtRepo")
