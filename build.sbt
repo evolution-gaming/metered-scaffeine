@@ -32,6 +32,8 @@ libraryDependencies ++= Seq(
 
 licenses := Seq(("MIT", uri("https://opensource.org/licenses/MIT")))
 
+versionPolicyIntention := Compatibility.BinaryCompatible
+
 addCommandAlias("check", "all scalafmtCheckRepo versionPolicyCheck Compile/doc")
 addCommandAlias("fmt", "scalafmtRepo")
 addCommandAlias("build", "+all compile testFull")
