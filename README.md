@@ -16,7 +16,7 @@ libraryDependencies += "com.evolutiongaming" %% "metered-scaffeine" % "4.0.1"
 Caches record their statistics with a `MeteredStatsCounter`. Pick the one for the Prometheus client you use:
 
 ```scala
-// Prometheus simpleclient 0.x
+// Prometheus simpleclient 0.x: deprecated since 4.2.0, removed in 5.0.0
 Scaffeine().asyncCache[K, V]("cache_name", collectorRegistry)(loader)
 
 // Prometheus client 1.x: add "io.prometheus" % "prometheus-metrics-core" to your dependencies first
